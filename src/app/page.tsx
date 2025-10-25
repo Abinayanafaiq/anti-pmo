@@ -1,65 +1,177 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { useSession, signIn, signOut, signUp } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const { data: session } = useSession();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [isLogin, setIsLogin] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      if (isLogin) {
+        await signIn.email({ email: form.email, password: form.password });
+        router.refresh();
+        router.push("/dashboard");
+      } else {
+        await signUp.email({
+          email: form.email,
+          password: form.password,
+          name: form.name,
+        });
+      }
+    } catch (err: any) {
+      setError(err.message || "Terjadi kesalahan. Coba lagi.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (session) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-[#0a0f1c] via-[#101726] to-[#141e2e] text-white">
+        <motion.h1
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="text-4xl font-bold mb-4 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent"
+        >
+          Selamat datang, {session.user.email} 👋
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="text-zinc-400 mb-10"
+        >
+          Kamu sudah login! Ayo mulai tantangan hari ini 💪
+        </motion.p>
+
+        <motion.button
+          whileHover={{ scale: 1.05, boxShadow: "0 0 12px rgba(255,0,90,0.4)" }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => signOut()}
+          className="bg-gradient-to-r from-red-600 to-pink-500 px-6 py-3 rounded-xl font-semibold shadow-md transition-all duration-300"
+        >
+          🚪 Logout
+        </motion.button>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#090d19] via-[#0f172a] to-[#1e293b] text-white px-4">
+      <motion.div
+        initial={{ opacity: 0, y: 25 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="backdrop-blur-xl bg-[#0f172a]/60 p-8 rounded-2xl border border-[#1e293b] shadow-[0_0_40px_-10px_rgba(0,255,255,0.1)] w-full max-w-md"
+      >
+        <motion.h1
+          initial={{ opacity: 0, y: -15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="text-center text-3xl font-semibold mb-8 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent"
+        >
+          {isLogin ? "Masuk ke Akunmu" : "Buat Akun Baru"}
+        </motion.h1>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {!isLogin && (
+            <motion.input
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              type="text"
+              name="name"
+              placeholder="Nama Lengkap"
+              value={form.name}
+              onChange={handleChange}
+              className="w-full bg-transparent border border-cyan-700/40 rounded-lg px-4 py-3 focus:ring-2 focus:ring-cyan-400 outline-none placeholder-zinc-500 text-white"
+              required
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          )}
+          <motion.input
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            type="email"
+            name="email"
+            placeholder="Alamat Email"
+            value={form.email}
+            onChange={handleChange}
+            className="w-full bg-transparent border border-cyan-700/40 rounded-lg px-4 py-3 focus:ring-2 focus:ring-cyan-400 outline-none placeholder-zinc-500 text-white"
+            required
+          />
+          <motion.input
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+            type="password"
+            name="password"
+            placeholder="Kata Sandi"
+            value={form.password}
+            onChange={handleChange}
+            className="w-full bg-transparent border border-cyan-700/40 rounded-lg px-4 py-3 focus:ring-2 focus:ring-cyan-400 outline-none placeholder-zinc-500 text-white"
+            required
+          />
+
+          {error && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-red-400 text-sm text-center"
+            >
+              {error}
+            </motion.p>
+          )}
+
+          <motion.button
+            whileHover={{
+              scale: 1.05,
+              boxShadow: "0 0 25px rgba(34,211,238,0.5)",
+            }}
+            whileTap={{ scale: 0.95 }}
+            disabled={loading}
+            className="w-full mt-4 bg-gradient-to-r from-cyan-500 to-blue-500 py-3 rounded-lg font-semibold tracking-wide text-white hover:shadow-[0_0_25px_rgba(0,255,255,0.4)] transition-all duration-300"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
+            {loading
+              ? "Memproses..."
+              : isLogin
+              ? "Masuk Sekarang"
+              : "Daftar Sekarang"}
+          </motion.button>
+        </form>
+
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.6 }}
+          className="text-center text-zinc-400 text-sm mt-6"
+        >
+          {isLogin ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
+          <button
+            type="button"
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-cyan-400 hover:text-cyan-300 transition-colors"
+          >
+            {isLogin ? "Daftar di sini" : "Masuk di sini"}
+          </button>
+        </motion.p>
+      </motion.div>
     </div>
   );
 }
